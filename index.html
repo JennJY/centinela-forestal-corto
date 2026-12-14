@@ -141,8 +141,8 @@ var CONFIG = {
     { hora: '12:00', temp: 29, hum: 38, estado: 'ATENCION' },   // valor técnico que envía el flow, sin tilde
     { hora: '15:10', temp: 36, hum: 25, estado: 'ALERTA' }
   ],
-  umbrales: { alertaTemp: 35 },                 // °C: a partir de aquí el flow pasa a ALERTA
-  coordenadas: { lat: 40.3889, lon: -3.6277 },  // coordenadas de demostración
+  umbrales: { alertaTemp: 35 },                 // °C: si la media llega aquí, el flow pasa a ALERTA
+  coordenadas: { lat: 40.232, lon: -3.373 },  // coordenadas de demostración
   topico: 'iot/grupo_01/pfa/telemetry',
   estados: {                                    // palabra visible y color de cada estado
     NORMAL: { texto: 'NORMAL', color: '#2a9d5c', tinta: '#ffffff' },
@@ -1029,25 +1029,25 @@ function montaMesa() {
   s += '<rect id="m-velo" y="560" width="1920" height="520" fill="url(#g-velo-inf)" opacity="0"/>' +
     tarjeta('1', 'Valida el mensaje', 'Code · Validación JSON',
       nota(352, 'Comprueba que el JSON trae todos los campos:') +
-      fila(420, 'device_id', '"' + S.id + '"', 1) + fila(482, 'timestamp', '"…T' + L[2].hora + ':00+02:00"', 1) + fila(544, 'latitude', CONFIG.coordenadas.lat, 1) +
+      fila(420, 'device_id', '"' + S.id + '"', 1) + fila(482, 'timestamp', '"…T' + L[2].hora + ':00+01:00"', 1) + fila(544, 'latitude', CONFIG.coordenadas.lat, 1) +
       fila(606, 'longitude', CONFIG.coordenadas.lon, 1) + fila(668, 'temperature', L[2].temp, 1) + fila(730, 'humidity', L[2].hum, 1) + fila(792, '… y 3 más', 'presión, luz, IR', 1, '#9fc3b0') +
       nota(856, 'Si falta alguno → salida 2 (se registra y no sigue)', '#9fc3b0'), 'Mensaje válido → salida 1', '#2a9d5c', '#fff') +
-    tarjeta('2', 'Estima el estado', 'Code · Estado e histórico',
-      nota(352, 'Compara la lectura con el umbral de alerta:') +
+    tarjeta('2', 'Estima el estado', 'Code · EstimarEstado',
+      nota(352, 'Compara la media de las lecturas con la regla:') +
       '<text x="' + (X + W / 2) + '" y="490" font-size="112" font-weight="800" text-anchor="middle" fill="#fff6e4" data-max="' + (W - 100) + '">' + L[2].temp + ' °C ≥ ' + CONFIG.umbrales.alertaTemp + ' °C</text>' +
-      fila(580, 'temperature', L[2].temp + '  → supera el umbral', 0) + fila(642, 'humidity', L[2].hum + '  → aire seco (contexto)', 0, '#9fc3b0') +
+      fila(580, 'T media', L[2].temp + '  → supera el umbral', 0) + fila(642, 'HR media', L[2].hum + '  → aire seco (≤ 30 %)', 0, '#9fc3b0') +
       nota(726, 'El estado del sensor cambia:') + chip(L[1].estado, X + 230, 800, 44) +
       '<g id="m-nuevo"><path d="M' + (X + 400) + ',800 h70 m-22,-20 l24,20 l-24,20" fill="none" stroke="#fff6e4" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>' + chip(L[2].estado, X + 640, 800, 44, 'm-chip2') + '</g>',
       'state: "' + L[2].estado + '"', e2.color, '#fff') +
     tarjeta('3', 'Guarda en PostgreSQL', 'SQL query · iot_db',
-      nota(352, 'Una fila con la lectura:') + '<text class="mono" x="' + (X + 44) + '" y="410" font-size="30" fill="#7fe3f5">INSERT INTO proyecto_iot.lecture</text>' +
+      nota(352, 'Una fila con la lectura:') + '<text class="mono" x="' + (X + 44) + '" y="410" font-size="30" fill="#7fe3f5">INSERT INTO datawarehouse.raw_data</text>' +
       fila(470, 'timestamp', L[2].hora, 0) + fila(526, 'temperature', L[2].temp + ' °C', 0) + fila(582, 'humidity', L[2].hum + ' % HR', 0) +
-      nota(662, 'Y otra con el cambio de estado:') + '<text class="mono" x="' + (X + 44) + '" y="720" font-size="30" fill="#7fe3f5">INSERT INTO proyecto_iot.state_event</text>' +
-      fila(780, 'state', L[2].estado, 0, '#ff8a80') + fila(836, 'id_evento', 'lo genera PostgreSQL', 0, '#9fc3b0'), 'Lectura y cambio guardados', '#fff6e4', '#16201a') +
+      nota(662, 'Y otra con la media y su estado:') + '<text class="mono" x="' + (X + 44) + '" y="720" font-size="30" fill="#7fe3f5">INSERT INTO datawarehouse.derivated_data</text>' +
+      fila(780, 'state', L[2].estado, 0, '#ff8a80') + fila(836, 'id', 'lo genera PostgreSQL', 0, '#9fc3b0'), 'Lectura y media guardadas', '#fff6e4', '#16201a') +
     tarjeta('4', 'Procesa el cambio', 'Code · Cambios y avisos',
       nota(352, '¿Ha cambiado el estado respecto al anterior?') +
       fila(420, 'antes', L[1].estado, 0, '#ffcf70') + fila(482, 'ahora', L[2].estado + '   → sí, ha cambiado', 0, '#ff8a80') +
-      '<g class="m-salida">' + nota(566, 'Salida 1 → MQTT Publisher') + '<text class="mono" x="' + (X + 44) + '" y="616" font-size="30" fill="#7fe3f5">iot/' + S.id + '/pfa/event</text></g>' +
+      '<g class="m-salida">' + nota(566, 'Salida 1 → MQTT Publisher (el LCD cambia de color)') + '<text class="mono" x="' + (X + 44) + '" y="616" font-size="30" fill="#7fe3f5">iot/' + S.id + '/pfa/estado</text></g>' +
       '<g class="m-salida">' + nota(700, 'Salida 2 → Sender (Telegram)') + '<g transform="translate(' + (X + 76) + ' 772)">' + telegram(30) + '</g>' +
       '<text x="' + (X + 126) + '" y="764" font-size="31" font-weight="700" fill="#fff6e4" data-max="680">' + e2.texto + ' · ' + NOMBRE + '</text>' +
       '<text x="' + (X + 126) + '" y="806" font-size="28" fill="#d7e2d2" data-max="680">' + L[2].hora + ' · ' + L[2].temp + ' °C · Humedad relativa: ' + L[2].hum + ' %</text></g>' +
@@ -1121,19 +1121,19 @@ function montaServidor() {
   s += '<path id="sv-l1" d="M420,300 C480,300 470,434 540,434" pathLength="1" fill="none" stroke="#7fe3f5" stroke-width="6" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1"/>' +
     '<path id="sv-l2" d="M420,400 C490,400 470,860 540,860" pathLength="1" fill="none" stroke="#7fe3f5" stroke-width="6" stroke-linecap="round" stroke-dasharray="1" stroke-dashoffset="1"/>' +
     '<g id="sv-c1"><rect x="520" y="86" width="1340" height="416" rx="22" fill="#f4f1ea"/><text x="560" y="160" font-size="58" font-weight="800" fill="#16201a">Lectura</text>' +
-    '<text class="mono" x="1820" y="156" font-size="32" text-anchor="end" fill="#56627a">proyecto_iot.lecture</text><path d="M560,196 H1820" stroke="#d9d3c4" stroke-width="3"/>' +
+    '<text class="mono" x="1820" y="156" font-size="32" text-anchor="end" fill="#56627a">datawarehouse.raw_data</text><path d="M560,196 H1820" stroke="#d9d3c4" stroke-width="3"/>' +
     cabecera(244, ['device_id', 'timestamp', 'temperature', 'humidity']) +
     fila(304, [S.id, L[0].hora, L[0].temp + ' °C', L[0].hum + ' % HR'], 32, ['#8d96a8'], 600) + fila(360, [S.id, L[1].hora, L[1].temp + ' °C', L[1].hum + ' % HR'], 32, ['#8d96a8'], 600) +
     '<g id="sv-f1" opacity="0"><rect id="sv-r1" x="540" y="390" width="1300" height="88" rx="14" fill="#ffe08a"/>' + fila(452, [S.id, L[2].hora, L[2].temp + ' °C', L[2].hum + ' % HR'], 50, ['#16201a'], 800) + '</g></g>';
   // una fila por cambio de estado
-  s += '<g id="sv-c2"><rect x="520" y="540" width="1340" height="430" rx="22" fill="#f4f1ea"/><text x="560" y="614" font-size="58" font-weight="800" fill="#16201a">Cambio de estado</text>' +
-    '<text class="mono" x="1820" y="610" font-size="32" text-anchor="end" fill="#56627a">proyecto_iot.state_event</text><path d="M560,650 H1820" stroke="#d9d3c4" stroke-width="3"/>' +
-    cabecera(694, ['id_evento', 'device_id', 'timestamp', 'state']) +
+  s += '<g id="sv-c2"><rect x="520" y="540" width="1340" height="430" rx="22" fill="#f4f1ea"/><text x="560" y="614" font-size="58" font-weight="800" fill="#16201a">Media y estado</text>' +
+    '<text class="mono" x="1820" y="610" font-size="32" text-anchor="end" fill="#56627a">datawarehouse.derivated_data</text><path d="M560,650 H1820" stroke="#d9d3c4" stroke-width="3"/>' +
+    cabecera(694, ['id', 'device_id', 'timestamp', 'state']) +
     fila(744, ['1', S.id, L[0].hora, L[0].estado], 32, ['#8d96a8'], 600) + fila(794, ['2', S.id, L[1].hora, L[1].estado], 32, ['#8d96a8'], 600) +
     '<g id="sv-f2" opacity="0"><rect x="540" y="816" width="1300" height="88" rx="14" fill="#ffd3cd"/>' + fila(878, ['3', S.id, L[2].hora, L[2].estado], 50, ['#16201a', '#16201a', '#16201a', '#c22f25'], 800) +
     '<g id="sv-id" opacity="0"><path d="M574,902 l14,20 h-28z" fill="#16201a"/>' + pild(548, 940, 'lo genera PostgreSQL', { a: 's', fs: 25, w: 700, bg: '#16201a', bo: 1 }) + '</g></g></g>';
   // la ubicación está en la ficha del sensor
-  s += '<g id="sv-dev" opacity="0"><rect x="60" y="700" width="410" height="270" rx="18" fill="#f4f1ea"/><text class="mono" x="88" y="748" font-size="27" fill="#56627a" data-max="356">proyecto_iot.devices</text><path d="M88,766 H442" stroke="#d9d3c4" stroke-width="3"/>';
+  s += '<g id="sv-dev" opacity="0"><rect x="60" y="700" width="410" height="270" rx="18" fill="#f4f1ea"/><text class="mono" x="88" y="748" font-size="27" fill="#56627a" data-max="356">datawarehouse.devices</text><path d="M88,766 H442" stroke="#d9d3c4" stroke-width="3"/>';
   [['device_id', S.id], ['latitude', CONFIG.coordenadas.lat], ['longitude', CONFIG.coordenadas.lon]].forEach(function (f, j) {
     s += '<text class="mono" x="88" y="' + (816 + j * 54) + '" font-size="27" fill="#7a8394">' + f[0] + '</text><text x="442" y="' + (816 + j * 54) + '" font-size="32" font-weight="800" text-anchor="end" fill="#16201a">' + f[1] + '</text>';
   });
